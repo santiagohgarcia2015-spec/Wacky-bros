@@ -1,0 +1,929 @@
+# 🎮 WACKY BROS - DOCUMENTO DE DESARROLLO DEL JUEGO
+
+## 📋 ÍNDICE
+1. Concepto del juego
+2. Diseño completo
+3. Estado actual del desarrollo
+4. Estructura del proyecto en Godot
+5. Scripts actuales
+6. Propiedades de cada nodo
+7. Assets creados
+8. Decisiones técnicas
+9. Problemas resueltos
+10. Próximos pasos
+
+---
+
+# 1. 🧠 CONCEPTO DEL JUEGO
+
+Wacky Bros es un arena brawler 2.5D online caótico.
+Muñequitos llamados Buddys se cagan a piñas en arenas planas mientras caen ítems del cielo. Se gana tirando al rival por los costados del mapa o matándolo con armas.
+
+Estilo: Mezcla entre Gang Beasts + Rec Room + Smash Bros + Rocket League Sideswipe
+Desarrollador: SantiGodPlay
+Filosofía: Free-to-play para siempre, sin pay-to-win
+
+---
+
+# 2. 📖 DISEÑO COMPLETO
+
+## 🛠️ MOTOR
+- Godot Engine 4.6.3 stable
+- Renderer: Compatibility (OpenGL 3.3)
+- Lenguaje: GDScript
+
+## 🎥 CÁMARA
+- Lateral fija estilo Smash Bros / Rocket League Sideswipe
+- 2.5D (3D real visto de lado)
+- PENDIENTE: Zoom dinámico cuando haya 2+ jugadores
+- Sin opción de configuración por host
+
+## 🕹️ MOVIMIENTO
+- ← Izquierda (tecla A)
+- → Derecha (tecla D)
+- ⬆ Salto (tecla Espacio)
+- Sin movimiento en profundidad (Z bloqueado)
+- Arena completamente plana
+
+## 🎯 APUNTADO
+- NO hay apuntado direccional con cursor
+- El Buddy mira hacia donde se mueve
+- Si está quieto: queda mirando hacia el último lado
+- Mismo sistema en PC, mobile y consola
+
+## 🗺️ ARENA
+- Plana pura (todos en la misma línea Z)
+- Sin plataformas flotantes (solo el piso)
+- Caída solo por los costados (izquierda/derecha)
+- Sin hoyos en el piso
+
+## 🎨 ESTÉTICA
+- Low poly
+- Colores sólidos brillantes
+- Brazos blandos estilo Gang Beasts
+- Brazos y piernas separados del cuerpo
+- Ojos simples (blancos)
+- Sin texturas realistas
+- Estilo Rec Room + Gang Beasts
+
+## 🧍 PERSONAJE: BUDDY
+- Nombre del muñequito: Buddy
+- Cabeza grande
+- Cuerpo redondeado
+- Brazos y piernas separados (para animación)
+- Cara expresiva (cejas marcadas, ojos huecos blancos)
+- Color del cuerpo cambia según skin del jugador
+
+## 👤 CUENTAS
+- Username + Password
+- Sin correo electrónico
+- Base de datos: Supabase
+- Guarda: cosméticos, monedas, baneos, progreso
+
+## 🌐 SISTEMA DE PARTIDAS
+
+### Modo 1: Matchmaking público
+- "Jugar rápido"
+- Servidor centralizado (Nakama)
+- Sin ventaja por ping
+
+### Modo 2: Partida privada (Room Code)
+- "Crear sala privada"
+- Código para amigos
+- Peer-to-peer
+
+### Modo 3: vs Bots (offline)
+- "Jugar solo"
+- Sin conexión a internet
+
+### Infraestructura
+- Matchmaking: Nakama self-hosted en Oracle Cloud (GRATIS)
+- Partidas privadas: Peer-to-peer (ENet de Godot)
+- Cuentas: Supabase Cloud (GRATIS)
+- Costo total: $0 USD/mes
+
+## 🎮 MODOS DE JUEGO
+- 1v1 → 2 jugadores
+- 2v2 → 4 jugadores
+- 3v3 → 6 jugadores
+- FFA → 3 a 6 jugadores
+
+## 👊 COMBATE
+- Físico puro
+- Golpes
+- Empujones
+- Agarre (MEGA IMPORTANTE)
+- Lanzar rivales
+
+## 🪝 SISTEMA DE BORDE / COLGARSE
+- Te podés colgar del borde del mapa
+- Mantenido de forma INFINITA
+- Para subir: dirección hacia el mapa
+- Para soltar: dirección hacia afuera
+
+### ANTI-CAMPER
+- Si te colgás y un rival se acerca al borde, te puede pegar
+- Los golpes te empujan / te hacen caer
+- También te pueden tirar ítems mientras estás colgado
+- EVITA CAMPING EN EL BORDE
+
+## 🤝 REGLAS DE EQUIPO (2v2 / 3v3)
+- Podés empujar al compañero
+- NO podés matarlo con armas
+- Si lo tirás fuera del mapa: vos también perdés una vida por imbécil
+
+## ❤️ SISTEMA DE VIDAS
+- Todos empiezan con 1 vida
+- Corazones caen del cielo (vida extra)
+- Acumulables sin límite
+
+## 📦 SISTEMA DE ÍTEMS
+- Caen cada 15-20 segundos (random)
+- Solo 1 ítem activo a la vez en el mapa
+- Cada jugador puede llevar 1 ítem
+
+### Lista de ítems:
+
+| Ítem | Efecto |
+|------|--------|
+| 🔫 AK-47 | Balas limitadas. Desaparece al acabarse |
+| 🔨 Martillo | 1 golpe demoledor (melee o lanzable). OP a propósito |
+| 💣 Bomba | Explosión en área. No te daña a vos. Permite bomb jump |
+| 🍅 Tomate | Daño bajo. MANCHA LA PANTALLA del enemigo por 3 segundos |
+| ❤️ Corazón | Vida extra |
+| ☠️ Poción Veneno | Daña al enemigo |
+| 💚 Poción Vida | Cura. En FFA solo a vos. En team cura aliados (o por error al enemigo) |
+| 🦘 Poción Salto | +Salto por 20 segundos |
+
+### Detalle especial del Tomate:
+- Al impactar, llena la pantalla del enemigo de salsa de tomate
+- Cubre ~70% de la vista
+- Dura 3 segundos
+- Se desvanece gradualmente
+- Sonido SPLAT exagerado
+
+## 💀 MUERTE
+1. El Buddy cae al piso (ragdoll)
+2. Se vuelve gris
+3. Se desvanece
+
+## 🏆 RONDAS
+- Sin límite de tiempo
+- Gana el último en pie
+
+## 🎩 COSMÉTICOS
+- Sombreros
+- Accesorios visuales
+- Solo visuales (no afectan gameplay)
+- NO se caen al recibir golpes
+
+## 💬 CHAT
+- Chat libre
+- Chat rápido estilo Rocket League
+
+## 🎵 MÚSICA
+- Estilo circo / caos / locura
+- Lobby Música YA CREADA
+- SoundCloud: santigodplay
+
+## 🏠 MENÚ PRINCIPAL
+- Menú "en vivo"
+- Buddys peleándose de fondo
+- Estructura:
+  - JUGAR RÁPIDO (matchmaking)
+  - SALA PRIVADA (room code)
+  - JUGAR SOLO (vs bots)
+  - COSMÉTICOS
+  - ESTADÍSTICAS
+  - OPCIONES
+
+## 🤖 BOTS
+- Rellenan slots vacíos
+- 3 niveles:
+  - Easy: Competente pero comete errores
+  - Normal: Pelea bien, usa ítems con criterio
+  - Hard: Presiona fuerte, castiga errores
+- NUNCA estúpidos ni hackers injustos
+
+## 🗺️ MAPAS (5+ planeados)
+1. Kitchen Clash — Cocina gigante
+2. Rooftop Rumble — Tejado con viento
+3. Bath Bash — Baño resbaloso
+4. Toyroom Tussle — Cuarto de juguetes
+5. Lunchbox Arena — Mesa de comedor escolar
+6. Supermarket Smash — Supermercado con góndolas
+7. Iceberg — EN DESARROLLO ACTUAL
+
+## 🛡️ ANTICHEAT
+
+### Si archivos corruptos (accidente):
+- Pantalla colorida con confeti
+- Buddy feliz saltando
+- Mensaje: "Ops.. Archivos corruptos, ¡reeinstala el juego y te veo en el ring! Si tenemos un problema lo arreglamo ahi pibe XD"
+
+### Si se detectan cheats (SAD MODE):
+1. Pantalla pierde color gradualmente
+2. Todo gris / blanco y negro / saturación rota
+3. Música horrible y desagradable
+4. Buddy gris llorando en una esquina
+5. Texto perturbador: "¿Por qué? Borrá el juego. Ahora."
+6. Menú gris y perturbador
+7. Al entrar al juego: mapa muerto y gris
+8. CRIATURA NEGRA SIN CARA que te persigue
+9. Si te alcanza: JUMPSCARE
+10. El juego se cierra solo
+11. Al reintentar: "ACCOUNT BANNED"
+12. Perdés cuenta, cosméticos y monedas para siempre
+
+---
+
+# 3. ✅ ESTADO ACTUAL DEL DESARROLLO
+
+## Hecho:
+1. ✅ Proyecto Godot creado (nombre: "Wacky bros!")
+2. ✅ Escena baseplate.tscn creada
+3. ✅ Cielo con WorldEnvironment (degradado celeste)
+4. ✅ CharacterBody3D del Player con colisión
+5. ✅ Movimiento A/D + salto con gravedad ajustada
+6. ✅ Modelo 3D del Buddy importado (.gltf)
+7. ✅ Buddy reemplazó a la cápsula visible
+8. ✅ Cámara reposicionada a lateral 2.5D
+9. ✅ Acciones W y S eliminadas del Input Map
+10. ✅ Script actualizado a movimiento solo horizontal
+11. ✅ Nodo raíz cambiado a Node3D ("Mundo")
+12. ✅ Iceberg construido con CSGBox3D
+13. ✅ Bot creado desde cero (CharacterBody3D independiente)
+14. ✅ Bot con AI básica (camina random + salta)
+15. ✅ Bot con RayCast3D (detecta bordes, no se cae)
+16. ✅ Bot con verificación de salto seguro
+17. ✅ Cover del juego (1:1 y 9:16)
+18. ✅ Arte del Buddy violeta
+19. ✅ Música del lobby (SoundCloud)
+20. ✅ Logo del juego
+
+## En progreso:
+- 🔄 Mejorar visualmente el iceberg con más CSG
+- 🔄 Cámara con zoom dinámico (para cuando haya multiplayer)
+
+## Próximo:
+- 🔜 Sistema de golpe básico
+- 🔜 Sistema de agarre
+- 🔜 Sistema de colgarse del borde
+- 🔜 Items que caen del cielo
+- 🔜 Sistema de vidas
+- 🔜 Sistema de muerte por caída
+- 🔜 Bots inteligentes (perseguir al player)
+- 🔜 Login con Supabase
+- 🔜 Multiplayer online
+- 🔜 Más mapas
+- 🔜 Cosméticos y monedas
+- 🔜 Chat
+- 🔜 Menú principal
+- 🔜 Música integrada
+- 🔜 Anticheat y Sad Mode
+
+---
+
+# 4. 🏗️ ESTRUCTURA DEL PROYECTO
+
+## Carpetas en res://:
+- res://Mapas/ (archivos de mapas)
+- res://Modelos/Buddy.gltf
+- res://baseplate.tscn (escena principal)
+- res://character_body_3d.gd (script del Player)
+- res://bot.gd (script del Bot)
+- res://Wackylogo.png
+
+## Estructura de la escena actual:
+
+Mundo (Node3D) ← raíz
+├── DirectionalLight3D
+├── Camera3D
+├── CharacterBody3D (Player)
+│   ├── CollisionShape3D
+│   └── Buddy (modelo .gltf)
+├── Bot (CharacterBody3D)
+│   ├── CollisionShape3D
+│   ├── Buddy (modelo .gltf)
+│   └── DetectorPiso (RayCast3D)
+├── WorldEnvironment
+└── Iceberg (Node3D)
+    └── BaseSuperior (CSGBox3D con colisión)
+
+---
+
+# 5. 📜 SCRIPTS ACTUALES
+
+## character_body_3d.gd (Player)
+
+extends CharacterBody3D
+
+@export var velocidad: float = 6.0
+@export var fuerza_salto: float = 5.25
+
+@export var multiplicador_gravedad_subida: float = 2.0
+@export var multiplicador_gravedad_bajada: float = 3.5
+
+var gravedad_base: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+
+func _physics_process(delta):
+    if not is_on_floor():
+        if velocity.y > 0:
+            velocity.y -= gravedad_base * multiplicador_gravedad_subida * delta
+        else:
+            velocity.y -= gravedad_base * multiplicador_gravedad_bajada * delta
+
+    if is_on_floor() and Input.is_action_just_pressed("saltar"):
+        velocity.y = fuerza_salto
+
+    var x = Input.get_action_strength("mover_derecha") - Input.get_action_strength("mover_izquierda")
+
+    velocity.x = x * velocidad
+    velocity.z = 0
+
+    move_and_slide()
+
+
+## bot.gd (Bot con RayCast inteligente)
+
+extends CharacterBody3D
+
+@export var velocidad: float = 4.0
+@export var fuerza_salto: float = 5.25
+
+@export var multiplicador_gravedad_subida: float = 2.0
+@export var multiplicador_gravedad_bajada: float = 3.5
+
+@export var margen_seguridad_salto: float = 3.0
+
+var gravedad_base: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+
+var direccion: int = 1
+var tiempo_cambio: float = 0.0
+var tiempo_proximo_cambio: float = 2.0
+var tiempo_salto: float = 0.0
+var tiempo_proximo_salto: float = 3.0
+
+@onready var detector_piso: RayCast3D = $DetectorPiso
+
+func _ready():
+    tiempo_proximo_cambio = randf_range(1.0, 3.0)
+    tiempo_proximo_salto = randf_range(2.0, 5.0)
+
+func _physics_process(delta):
+    if not is_on_floor():
+        if velocity.y > 0:
+            velocity.y -= gravedad_base * multiplicador_gravedad_subida * delta
+        else:
+            velocity.y -= gravedad_base * multiplicador_gravedad_bajada * delta
+
+    detector_piso.target_position = Vector3(direccion * 1.5, -3, 0)
+
+    if is_on_floor() and not detector_piso.is_colliding():
+        direccion = -direccion
+        tiempo_cambio = 0.0
+        tiempo_proximo_cambio = randf_range(1.0, 3.0)
+    else:
+        tiempo_cambio += delta
+        if tiempo_cambio >= tiempo_proximo_cambio:
+            direccion = -direccion
+            tiempo_cambio = 0.0
+            tiempo_proximo_cambio = randf_range(1.0, 3.0)
+
+    tiempo_salto += delta
+    if tiempo_salto >= tiempo_proximo_salto and is_on_floor():
+        if puede_saltar_seguro():
+            velocity.y = fuerza_salto
+        tiempo_salto = 0.0
+        tiempo_proximo_salto = randf_range(2.0, 5.0)
+
+    velocity.x = direccion * velocidad
+    velocity.z = 0
+
+    move_and_slide()
+
+func puede_saltar_seguro() -> bool:
+    var space_state = get_world_3d().direct_space_state
+    var origen = global_position + Vector3(direccion * margen_seguridad_salto, 0, 0)
+    var destino = origen + Vector3(0, -5, 0)
+
+    var query = PhysicsRayQueryParameters3D.create(origen, destino)
+    query.exclude = [self]
+
+    var resultado = space_state.intersect_ray(query)
+
+    return resultado.size() > 0
+
+---
+
+# 6. 📐 PROPIEDADES DE CADA NODO
+
+## CharacterBody3D (Player)
+- Posición: X=0, Y=2, Z=0
+- Escala: X=1, Y=1, Z=1
+
+## CollisionShape3D (Player)
+- Shape: CapsuleShape3D
+- Radius: 0.5
+- Height: 1.5
+- Posición: X=0, Y=1, Z=0
+
+## Buddy modelo (dentro del Player)
+- Posición: X=0, Y=-1.5, Z=0
+- Escala: X=2, Y=2, Z=2
+
+## Bot (CharacterBody3D)
+- Posición: X=5, Y=3, Z=0
+- Escala: X=1, Y=1, Z=1
+
+## CollisionShape3D (Bot)
+- Shape: CapsuleShape3D
+- Radius: 0.5
+- Height: 1.5
+- Posición: X=0, Y=1, Z=0
+
+## Buddy modelo (dentro del Bot)
+- Posición: X=0, Y=-1.5, Z=0
+- Escala: X=2, Y=2, Z=2
+
+## DetectorPiso (RayCast3D, dentro del Bot)
+- Target Position: X=1, Y=-3, Z=0
+- Posición: X=0, Y=1, Z=0
+- Enabled: true
+
+## Camera3D
+- Posición: X=0, Y=2, Z=8
+- Rotación: X=0, Y=0, Z=0
+
+## DirectionalLight3D
+- Posición: X=0, Y=5, Z=3
+- Rotación: X=-50, Y=30, Z=0
+
+## BaseSuperior (CSGBox3D - Iceberg)
+- Size: X=20, Y=1, Z=6
+- Posición: X=0, Y=0, Z=0
+- Use Collision: true
+- Material: StandardMaterial3D con color celeste (#A8DEFF)
+
+## WorldEnvironment
+- Environment: degradado celeste (sky procedural)
+
+---
+
+# 7. 🎮 INPUT MAP
+
+Acciones configuradas:
+- mover_izquierda → Tecla A
+- mover_derecha → Tecla D
+- saltar → Tecla Espacio
+
+Acciones ELIMINADAS:
+- mover_adelante (W)
+- mover_atras (S)
+
+---
+
+# 8. 🎨 ASSETS CREADOS
+
+## Modelos 3D:
+- ✅ Buddy.gltf (blanco, T-pose, cabeza grande, cejas, ojos huecos)
+
+## Arte:
+- ✅ Cover 1:1 (Steam, YouTube, Twitter)
+- ✅ Cover 9:16 (TikTok, Reels, Google Play, App Store)
+- ✅ Buddy Violeta (arte expresivo)
+- ✅ Wackylogo.png
+
+## Audio:
+- ✅ Música de Lobby (SoundCloud: santigodplay)
+
+## Pendientes:
+- 🔜 Música de combate
+- 🔜 Música de victoria
+- 🔜 Música del Sad Mode
+- 🔜 Modelos de ítems
+- 🔜 Cosméticos
+
+---
+
+# 9. 🧠 DECISIONES TÉCNICAS
+
+## ✅ Tomadas:
+1. Motor: Godot 4.6.3 stable
+2. Renderer: Compatibility
+3. Lenguaje: GDScript
+4. Formato modelos: .glb / .gltf
+5. Estilo: Low poly cartoon
+6. Cámara: Lateral 2.5D fija
+7. Movimiento: Solo izquierda/derecha + salto
+8. Apuntado: Hacia donde se mueve
+9. Multiplayer: Matchmaking + Salas privadas + vs Bots
+10. Backend: Supabase + Nakama
+11. Hosting: Oracle Cloud Free Tier
+12. Distribución: GitHub + Itch.io + Aptoide simultáneo
+13. Monetización: Free-to-play eterno, solo cosméticos
+14. Mapas: CSG en Godot directamente
+15. Estructura: Node3D como raíz
+16. Bot AI: RayCast3D para detección de bordes
+
+## ❌ Descartadas:
+1. Modelos de mapas en Blockbench
+2. Cámara que sigue solo al jugador
+3. Apuntado con cursor
+4. W y S como movimiento
+5. Iceberg como nodo padre
+6. Servidores pagos
+7. Pay-to-win
+8. Juego de pago
+
+---
+
+# 10. 🐛 PROBLEMAS RESUELTOS
+
+1. Renderer Compatibility para GeForce 210 (2009)
+2. Nodo raíz siempre debe ser Node3D contenedor
+3. CSG mejor que modelos importados para mapas simples
+4. F2 para renombrar nodos
+5. Duplicar nodos crea instancias compartidas (hay que crear desde cero)
+6. Scripts separados para Player y Bot (archivos .gd distintos)
+7. Bot se suicidaba saltando fuera del mapa (solucionado con puede_saltar_seguro())
+8. Bot se caía del borde (solucionado con RayCast3D)
+
+---
+
+# 11. 🎮 PC DEL DESARROLLADOR
+
+- GPU: NVIDIA GeForce 210 (del 2009)
+- Estrategia: "Si corre en mi PC, corre en cualquier lado"
+- Ventaja competitiva: optimización forzada desde día 1
+
+---
+
+# 12. 👥 EQUIPO
+
+- Director / Diseñador / Modelador / Compositor / Artista: SantiGodPlay
+- Asistente de programación: IA (Claude)
+- Canal YouTube: @santigodplay (2.28k subs)
+- SoundCloud: santigodplay
+
+---
+
+# 13. 💡 IDEAS PARA EL FUTURO
+
+## Mecánicas pendientes:
+- Cámara con zoom dinámico
+- Animaciones con Mixamo
+- Brazos blandos con PhysicalBone3D
+- Bot que persigue al player
+
+## Ítems extras:
+- Tomate podrido (verde, marea)
+- Mega tomate (cubre 100% pantalla)
+- Humo, Huevo, Sal, Miel
+
+## Modos extra:
+- Modo torneo
+- Modo entrenamiento
+- Modo replay
+- MVP y estadísticas
+
+## Eventos especiales:
+- Halloween (cementerio, disfraces zombie)
+- Navidad (polo norte, gorro Santa)
+- Verano (playa, anteojos de sol)
+- San Valentín (restaurante, chocolates)
+
+---
+
+# FIN DEL DOCUMENTO DE DESARROLLO
+# 📈 WACKY BROS - DOCUMENTO DE CRECIMIENTO, MARKETING Y FUTURO
+
+## 📋 ÍNDICE
+1. Modelo económico
+2. Plan de distribución
+3. Estrategia de marketing
+4. Contenido para redes sociales
+5. Monetización
+6. Roadmap de lanzamiento
+7. Métricas de éxito
+8. Errores a evitar
+9. Filosofía del juego
+
+---
+
+# 1. 💰 MODELO ECONÓMICO
+
+## EL JUEGO ES Y SERÁ:
+- 100% FREE-TO-PLAY
+- SIN RESTRICCIONES de pago
+- TODO el contenido jugable es gratis
+- TODOS los modos son gratis
+- TODOS los mapas son gratis
+
+## ÚNICA MONETIZACIÓN:
+- Cosméticos visuales OPCIONALES
+- Monedas del juego (ganables jugando O comprando)
+- Pase de temporada (cosméticos extra, opcional)
+
+## NUNCA HABRÁ:
+- ❌ Pay-to-win
+- ❌ Restricciones por no pagar
+- ❌ Modos/mapas pagos
+- ❌ Ventajas competitivas pagas
+- ❌ Loot boxes con gameplay
+- ❌ Energía/vidas limitadas
+- ❌ Anuncios obligatorios
+
+## PRECIOS SUGERIDOS (cuando se monetice):
+- Sombrero común: $0.99
+- Sombrero raro: $1.99
+- Skin completa: $4.99
+- Pase de temporada: $9.99 (3 meses)
+- Pack de monedas: $0.99 - $19.99
+
+---
+
+# 2. 🌍 PLAN DE DISTRIBUCIÓN
+
+## FASE 1: LANZAMIENTO DÍA 1 (Gratis, simultáneo)
+
+| Plataforma | Tipo | Costo |
+|------------|------|-------|
+| GitHub | PC (open source) | $0 |
+| Itch.io | PC (indie store) | $0 |
+| Aptoide | Mobile (APK) | $0 |
+
+Total inversión: $0
+
+## FASE 2: EXPANSIÓN (Cuando haya plata del juego)
+
+| Plataforma | Costo |
+|------------|-------|
+| Google Play | $25 USD único |
+
+## FASE 3: GRANDES LIGAS
+
+| Plataforma | Costo |
+|------------|-------|
+| Steam | $100 USD único |
+| App Store (iOS) | $99 USD/año |
+
+## FASE 4: CONSOLAS (largo plazo)
+
+| Plataforma | Costo |
+|------------|-------|
+| Nintendo Switch | $2000-5000 |
+| PlayStation | $2500-5000 |
+| Xbox | $2500-5000 |
+
+---
+
+# 3. 📢 ESTRATEGIA DE MARKETING
+
+## RECURSOS DISPONIBLES
+- Canal YouTube: @santigodplay (2.28k subs)
+- SoundCloud: santigodplay
+- GitHub: repositorio público
+- Arte: Cover 1:1 y 9:16 calidad AAA
+- Logo: Wackylogo.png
+
+## ESTRATEGIA PRINCIPAL
+Crecimiento orgánico a través de contenido genuino.
+Sin gastar dinero en publicidad hasta que el juego lo genere.
+
+## ANTES DEL LANZAMIENTO
+- Devlogs en YouTube (cada semana o 2 semanas)
+- Capturas en redes sociales
+- Comentar en comunidades gamedev
+- Compartir avances en Twitter/X
+- Crear Discord del juego
+
+## DÍA DEL LANZAMIENTO
+- Video trailer en YouTube
+- Post en Twitter/X con links a las 3 plataformas
+- Posts en Reddit (r/IndieGaming, r/godot, r/gamedev, r/AndroidGaming, r/playmygame)
+- TikTok/Reels con gameplay caótico
+- Anuncio en Discord
+
+## POST-LANZAMIENTO
+- Updates cada 1-2 semanas
+- Devlogs constantes
+- Shorts de momentos graciosos
+- Contactar YouTubers pequeños (1k-10k subs)
+- Eventos especiales (Halloween, Navidad, etc.)
+- Responder feedback en todas las plataformas
+
+---
+
+# 4. 📹 CONTENIDO PARA REDES SOCIALES
+
+## YOUTUBE - Videos largos
+- Devlog #1: "Empiezo mi juego de peleas en Godot"
+- Devlog #2: "Diseñando al personaje principal"
+- Devlog #3: "Sistema de combate"
+- Devlog #4: "Multiplayer funcionando"
+- Devlog #5: "El anticheat más raro del mundo"
+- Trailer oficial del juego
+- "Cómo descargar Wacky Bros gratis"
+- Tutorial para nuevos jugadores
+
+## YOUTUBE SHORTS / TIKTOK / REELS
+- "El anticheat de mi juego es de TERROR"
+- "Maté a 5 jugadores con un tomate"
+- "POV: te tiraron una AK-47 en el aire"
+- Compilados de momentos absurdos
+- Reacciones al Sad Mode
+
+## TWITTER/X
+- Capturas de desarrollo
+- GIFs del gameplay
+- Anuncios de updates
+- Interacción con la comunidad
+
+## REDDIT
+- r/IndieGaming
+- r/godot
+- r/gamedev
+- r/IndieDev
+- r/playmygame
+- r/IndieGameDevs
+- r/AndroidGaming
+
+## DISCORD
+- Servidor oficial del juego
+- Canales: anuncios, feedback, bugs, sugerencias, general
+- Roles para testers, OGs, supporters
+
+## OTRAS PLATAFORMAS
+- Instagram (capturas y videos)
+- Itch.io (page del juego)
+
+---
+
+# 5. 💵 MONETIZACIÓN DETALLADA
+
+## QUÉ SE PUEDE VENDER
+- Sombreros temáticos
+- Trajes (skins de cuerpo)
+- Colores premium
+- Emotes/bailes
+- Canciones personalizadas
+- Tags/títulos en el nombre
+
+## QUÉ NO SE PUEDE VENDER
+- Daño extra
+- Vida extra
+- Velocidad extra
+- Mejores armas
+- Ventajas competitivas
+- Loot boxes con gameplay
+
+## SISTEMA DE MONEDAS
+- Monedas se ganan jugando (grind)
+- También se pueden comprar (atajo)
+- Todo lo comprable con dinero real TAMBIÉN se puede ganar jugando
+- Solo es cuestión de tiempo
+
+## PASE DE TEMPORADA (futuro)
+- $5-10 cada 3 meses
+- Cosméticos exclusivos
+- Sin ventajas gameplay
+- 100% cosmético
+
+## DONACIONES
+- Botón "Apoyar al desarrollador"
+- Voluntario, sin recompensa obligatoria
+
+---
+
+# 6. 📅 ROADMAP DE LANZAMIENTO
+
+## Fase 0: Desarrollo (AHORA)
+- Programar el juego completo
+- Devlogs en YouTube
+- $0 inversión
+- Duración: Varios meses
+
+## Fase 1: Lanzamiento (GitHub + Itch.io + Aptoide)
+- Versión gratis en las 3 plataformas simultáneamente
+- Promoción en YouTube y redes
+- Recolectar feedback
+- Sin monetización todavía
+- 500-2000 descargas objetivo
+- $0 inversión
+
+## Fase 2: Crecimiento orgánico
+- Updates frecuentes
+- Shorts virales
+- Discord activo
+- Contactar influencers pequeños
+- 2000-10000 descargas objetivo
+- $0 inversión
+
+## Fase 3: Monetización suave
+- Cosméticos opcionales
+- Pase de temporada
+- 100% ético
+- $50-500 USD/mes esperados
+
+## Fase 4: Google Play
+- $25 USD inversión
+- Visibilidad mobile masiva
+- 10000-50000 descargas objetivo
+
+## Fase 5: Steam
+- $100 USD inversión
+- Logros, cloud saves
+- 50000-100000 descargas objetivo
+- $1000-10000 USD/mes posible
+
+## Fase 6: App Store (iOS)
+- $99 USD/año
+- Crossplay completo
+
+## Fase 7: Consolas
+- Cuando sea rentable
+- Porting partners
+
+---
+
+# 7. 📊 MÉTRICAS DE ÉXITO
+
+## Lanzamiento (GitHub + Itch.io + Aptoide):
+- ✅ 1000 descargas totales
+- ✅ 100 jugadores activos diarios
+- ✅ Discord de 200+ personas
+- ✅ 80%+ feedback positivo
+
+## Monetización:
+- ✅ $100 USD/mes constantes
+- ✅ 5% de jugadores pagando algo
+- ✅ Sin quejas sobre monetización
+
+## Steam:
+- ✅ 10000 descargas en 3 meses
+- ✅ 80%+ reviews positivas
+- ✅ Aparecer en listas indie
+
+## Largo plazo:
+- ✅ 100000+ jugadores totales
+- ✅ Comunidad activa auto-sostenible
+- ✅ Ingresos suficientes para vivir del juego
+
+---
+
+# 8. ⚠️ ERRORES A EVITAR
+
+## NO HACER:
+- ❌ Anunciar fecha antes de tener algo sólido
+- ❌ Prometer features que no podés hacer
+- ❌ Pagar publicidad antes de que sea bueno
+- ❌ Ignorar feedback
+- ❌ Pay-to-win por dinero rápido
+- ❌ Abandonar cuando sea difícil
+- ❌ Comparar con juegos AAA
+- ❌ Esperar a que sea "perfecto" para lanzar
+- ❌ Hacer como Hytale (7 años sin lanzar)
+- ❌ Hacer como Banban (mal optimizado)
+
+## SÍ HACER:
+- ✅ Lanzar algo simple pero funcional
+- ✅ Mejorar constantemente
+- ✅ Hablar con los jugadores
+- ✅ Mostrar progreso real
+- ✅ Mantener integridad ética
+- ✅ Ser paciente con el crecimiento
+- ✅ Disfrutar el proceso
+- ✅ Actualizar frecuentemente
+
+---
+
+# 9. 🎯 FILOSOFÍA DEL JUEGO
+
+"Wacky Bros nunca será un Hytale.
+Lanzaré algo simple que funcione.
+Mejoraré con la comunidad.
+Mantendré el juego gratis para todos.
+Construiré algo del que esté orgulloso.
+No me rendiré aunque sea difícil."
+
+---
+
+## PRINCIPIOS DE MARKETING:
+1. Honestidad: mostrar el juego como es
+2. Comunidad primero: escuchar a los jugadores
+3. Sin promesas vacías: no prometer sin tener
+4. Constancia: updates regulares
+5. Gratis siempre: free-to-play para siempre
+6. Sin presión: el jugador decide si quiere pagar
+
+---
+
+## FRASE PARA LOS JUGADORES:
+"Si pagás, te ves cool.
+Si no pagás, jugás igual.
+Pero todos compiten igual."
+
+---
+
+# FIN DEL DOCUMENTO DE CRECIMIENTO Y MARKETING
